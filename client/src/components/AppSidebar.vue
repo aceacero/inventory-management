@@ -1,5 +1,5 @@
 <template>
-  <aside :id="id" class="sidebar" :class="{ open }">
+  <aside :id="id" class="sidebar" :class="{ open, collapsed }">
     <div class="sidebar-brand">
       <span class="brand-mark" aria-hidden="true">{{ brandInitial }}</span>
       <span class="brand-text">
@@ -35,6 +35,23 @@
         </router-link>
       </div>
     </nav>
+
+    <div class="sidebar-footer">
+      <button
+        type="button"
+        class="collapse-toggle"
+        :aria-label="toggleLabel"
+        :title="toggleLabel"
+        :aria-controls="id"
+        :aria-expanded="collapsed ? 'false' : 'true'"
+        @click="$emit('toggle-collapse')"
+      >
+        <!-- Chevron points left while expanded (collapse) and right while collapsed (expand) -->
+        <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path :d="collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'" />
+        </svg>
+      </button>
+    </div>
   </aside>
 </template>
 
@@ -104,14 +121,17 @@ export default {
   props: {
     id: { type: String, default: 'app-sidebar' },
     // Only meaningful at <=768px, where the sidebar is an off-canvas drawer
-    open: { type: Boolean, default: false }
+    open: { type: Boolean, default: false },
+    // Icon-rail mode (>768px only; the drawer always shows full labels)
+    collapsed: { type: Boolean, default: false }
   },
-  emits: ['navigate'],
-  setup() {
+  emits: ['navigate', 'toggle-collapse'],
+  setup(props) {
     const { t } = useI18n()
     // Array.from keeps multi-byte characters (e.g. Japanese) intact
     const brandInitial = computed(() => Array.from(t('nav.companyName'))[0] || '')
-    return { t, groups: NAV_GROUPS, brandInitial }
+    const toggleLabel = computed(() => t(props.collapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar'))
+    return { t, groups: NAV_GROUPS, brandInitial, toggleLabel }
   }
 }
 </script>
@@ -125,6 +145,8 @@ export default {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  /* Keeps labels from causing a horizontal scrollbar while the width animates */
+  overflow-x: hidden;
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
   z-index: var(--z-sidebar);
@@ -246,11 +268,44 @@ export default {
   white-space: nowrap;
 }
 
-/* Icon rail: labels, brand text and headings stay readable by screen readers only */
-@media (max-width: 1280px) {
-  .sidebar-label,
-  .brand-text,
-  .sidebar-heading {
+.sidebar-footer {
+  margin-top: auto;
+  flex-shrink: 0;
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.collapse-toggle:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.collapse-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Icon rail. Scoped to >768px so the off-canvas drawer never inherits it and
+   always shows full labels, whatever the stored preference is. */
+@media (min-width: 769px) {
+  /* Visually hidden (not display:none) so labels and headings keep their accessible names */
+  .sidebar.collapsed .sidebar-label,
+  .sidebar.collapsed .brand-text,
+  .sidebar.collapsed .sidebar-heading {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -260,25 +315,29 @@ export default {
     white-space: nowrap;
   }
 
-  .sidebar-brand {
+  .sidebar.collapsed .sidebar-brand {
     justify-content: center;
     padding: 0;
   }
 
-  .sidebar-nav {
+  .sidebar.collapsed .sidebar-nav {
     gap: 0;
   }
 
   /* A thin divider takes the place of the group headings */
-  .sidebar-group + .sidebar-group {
+  .sidebar.collapsed .sidebar-group + .sidebar-group {
     margin-top: var(--space-3);
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border);
   }
 
-  .sidebar-link {
+  .sidebar.collapsed .sidebar-link {
     justify-content: center;
     padding: 0;
+  }
+
+  .sidebar.collapsed .collapse-toggle {
+    margin: 0 auto;
   }
 }
 
@@ -302,45 +361,9 @@ export default {
     transition: transform 0.2s ease, visibility 0s;
   }
 
-  /* Restore labels and headings inside the drawer */
-  .sidebar .sidebar-label,
-  .sidebar .brand-text,
-  .sidebar .sidebar-heading {
-    position: static;
-    width: auto;
-    height: auto;
-    clip: auto;
-    overflow: visible;
-  }
-
-  .sidebar .brand-text {
-    overflow: hidden;
-    /* the rail rule above sets nowrap; undo it so the subtitle can wrap in the drawer */
-    white-space: normal;
-  }
-
-  .sidebar .sidebar-heading {
-    margin: 0 var(--space-5) var(--space-1);
-  }
-
-  .sidebar .sidebar-brand {
-    justify-content: flex-start;
-    padding: 0 var(--space-5);
-  }
-
-  .sidebar .sidebar-nav {
-    gap: var(--space-5);
-  }
-
-  .sidebar .sidebar-group + .sidebar-group {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-  }
-
-  .sidebar .sidebar-link {
-    justify-content: flex-start;
-    padding: 0 var(--space-3);
+  /* The drawer is always full width; collapsing is a desktop-only concept */
+  .sidebar-footer {
+    display: none;
   }
 }
 

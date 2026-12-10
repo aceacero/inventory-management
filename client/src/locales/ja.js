@@ -12,7 +12,9 @@ export default {
     toggleMenu: 'ナビゲーションを切り替え',
     mainNavigation: 'メインナビゲーション',
     groupOperations: 'オペレーション',
-    groupAnalytics: '分析'
+    groupAnalytics: '分析',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    expandSidebar: 'サイドバーを展開'
   },
 
   // Dashboard

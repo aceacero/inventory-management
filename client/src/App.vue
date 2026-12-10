@@ -1,9 +1,11 @@
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'is-collapsed': collapsed }">
     <AppSidebar
       id="app-sidebar"
       :open="sidebarOpen"
+      :collapsed="collapsed"
       @navigate="sidebarOpen = false"
+      @toggle-collapse="toggleCollapsed"
     />
     <!-- Dims the page behind the mobile drawer; only rendered while it is open -->
     <div
@@ -180,8 +182,36 @@ export default {
       if (e.matches) sidebarOpen.value = false
     }
 
+    // --- Collapsible sidebar (icon rail, >768px) ---
+    const COLLAPSE_KEY = 'sidebar-collapsed'
+    // Storage can throw (blocked cookies, private mode); the app must work without it
+    const readPref = () => {
+      try {
+        const v = localStorage.getItem(COLLAPSE_KEY)
+        return v === 'true' ? true : v === 'false' ? false : null
+      } catch (e) {
+        return null
+      }
+    }
+    // null = user never toggled, so the screen-size default applies
+    const userPref = ref(readPref())
+    const wideQuery = window.matchMedia('(min-width: 1281px)')
+    const isWide = ref(wideQuery.matches)
+    const onWideChange = (e) => { isWide.value = e.matches }
+    const collapsed = computed(() => (userPref.value === null ? !isWide.value : userPref.value))
+
+    const toggleCollapsed = () => {
+      userPref.value = !collapsed.value
+      try {
+        localStorage.setItem(COLLAPSE_KEY, String(userPref.value))
+      } catch (e) {
+        // Choice still applies for this session
+      }
+    }
+
     onMounted(() => {
       loadTasks()
+      wideQuery.addEventListener('change', onWideChange)
       window.addEventListener('keydown', onKeydown)
       desktopQuery.addEventListener('change', onViewportChange)
     })
@@ -189,12 +219,15 @@ export default {
     onUnmounted(() => {
       window.removeEventListener('keydown', onKeydown)
       desktopQuery.removeEventListener('change', onViewportChange)
+      wideQuery.removeEventListener('change', onWideChange)
       document.body.style.overflow = ''
     })
 
     return {
       t,
       sidebarOpen,
+      collapsed,
+      toggleCollapsed,
       menuButton,
       showProfileDetails,
       showTasks,
@@ -316,6 +349,7 @@ body {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+  transition: grid-template-columns 0.2s ease;
 }
 
 .app-main {
@@ -407,10 +441,16 @@ body {
   background: rgba(15, 23, 42, 0.4);
 }
 
-/* Icon rail */
-@media (max-width: 1280px) {
-  .app-shell {
+/* Icon rail: driven by state (default by width, overridable by the user), not a bare media query */
+@media (min-width: 769px) {
+  .app-shell.is-collapsed {
     grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell {
+    transition: none;
   }
 }
 

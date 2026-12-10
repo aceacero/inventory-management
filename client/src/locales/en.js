@@ -12,7 +12,9 @@ export default {
     toggleMenu: 'Toggle navigation',
     mainNavigation: 'Main navigation',
     groupOperations: 'Operations',
-    groupAnalytics: 'Analytics'
+    groupAnalytics: 'Analytics',
+    collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar'
   },
 
   // Dashboard
