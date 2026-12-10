@@ -60,8 +60,8 @@
                 <td>{{ translateCategory(item.category) }}</td>
                 <td><strong>{{ item.quantity_on_hand }}</strong></td>
                 <td>{{ item.reorder_point }}</td>
-                <td>{{ currencySymbol }}{{ item.unit_cost.toFixed(2) }}</td>
-                <td><strong>{{ currencySymbol }}{{ (item.quantity_on_hand * item.unit_cost).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</strong></td>
+                <td>{{ formatCurrencyWithDecimals(item.unit_cost, currentCurrency, 2) }}</td>
+                <td><strong>{{ formatCurrencyWithDecimals(item.quantity_on_hand * item.unit_cost, currentCurrency, 2) }}</strong></td>
                 <td>{{ translateWarehouse(item.location) }}</td>
                 <td>
                   <span :class="['badge', getStockStatusClass(item)]">
@@ -88,6 +88,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 
 export default {
@@ -97,10 +98,6 @@ export default {
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
-
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
 
     const loading = ref(true)
     const error = ref(null)
@@ -216,7 +213,8 @@ export default {
       showItemModal,
       selectedItem,
       showItemDetail,
-      currencySymbol,
+      currentCurrency,
+      formatCurrencyWithDecimals,
       translateProductName,
       translateWarehouse
     }
@@ -225,32 +223,7 @@ export default {
 </script>
 
 <style scoped>
-.page-header {
-  margin-bottom: 1.5rem;
-}
-
-.page-header h2 {
-  margin-bottom: 0.25rem;
-}
-
-.page-header p {
-  color: #64748b;
-  font-size: 0.875rem;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-}
-
 .card-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #0f172a;
   margin: 0;
 }
 
@@ -259,6 +232,7 @@ export default {
   display: flex;
   align-items: center;
   min-width: 300px;
+  max-width: 100%;
 }
 
 .search-icon {
@@ -273,8 +247,8 @@ export default {
 .search-input {
   width: 100%;
   padding: 0.5rem 2.5rem 0.5rem 2.5rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   font-size: 0.875rem;
   color: #0f172a;
   background: #f8fafc;
@@ -283,9 +257,9 @@ export default {
 
 .search-input:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: var(--color-accent);
   background: white;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
 .search-input::placeholder {
@@ -308,7 +282,7 @@ export default {
 }
 
 .clear-search:hover {
-  background: #e2e8f0;
+  background: var(--color-border);
   color: #64748b;
 }
 
@@ -319,13 +293,13 @@ export default {
 
 .loading,
 .error {
-  padding: 2rem;
+  padding: var(--space-8);
   text-align: center;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .error {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .clickable-row {
@@ -335,5 +309,12 @@ export default {
 
 .clickable-row:hover {
   background: #eff6ff !important;
+}
+
+@media (max-width: 768px) {
+  .search-box {
+    min-width: 0;
+    width: 100%;
+  }
 }
 </style>

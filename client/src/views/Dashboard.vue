@@ -169,12 +169,12 @@
             <p class="no-backlog-text">{{ t('dashboard.inventoryShortages.noShortages') }}</p>
           </div>
           <div v-else class="table-container">
-            <table>
+            <table class="shortages-table">
               <thead>
                 <tr>
                   <th>{{ t('dashboard.inventoryShortages.orderId') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.sku') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.itemName') }}</th>
+                  <th class="col-item-name">{{ t('dashboard.inventoryShortages.itemName') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.quantityNeeded') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.quantityAvailable') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.shortage') }}</th>
@@ -190,7 +190,7 @@
                 >
                   <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.order_id }}</strong></td>
                   <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.item_sku }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ translateProductName(item.item_name) }}</td>
+                  <td class="col-item-name" @click="showBacklogDetail(item)" style="cursor: pointer;">{{ translateProductName(item.item_name) }}</td>
                   <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_needed }}</td>
                   <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_available }}</td>
                   <td @click="showBacklogDetail(item)" style="cursor: pointer;">
@@ -347,13 +347,6 @@ export default {
         return monthlyGoal * 12 // $9,600,000 for the full year
       }
       return monthlyGoal // $800,000 for a single month
-    })
-
-    const revenueGoalDisplay = computed(() => {
-      if (revenueGoal.value >= 1000000) {
-        return `$${(revenueGoal.value / 1000000).toFixed(1)}M`
-      }
-      return `$${(revenueGoal.value / 1000).toFixed(0)}K`
     })
 
     const statusData = computed(() => {
@@ -702,7 +695,6 @@ export default {
       translatePriority,
       formatDate,
       revenueGoal,
-      revenueGoalDisplay,
       showProductModal,
       selectedProduct,
       showProductDetail,
@@ -731,7 +723,7 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-6);
 }
 
 .header-meta {
@@ -740,29 +732,45 @@ export default {
 }
 
 .kpi-section {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
 }
 
 .section-title {
-  font-size: 1rem;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: #475569;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  /* 5 KPIs: 3 + 2 on medium widths, a single row only when each tile has room for the
+     largest value ($31,166,853), and auto-fit on phones. Avoids a lone orphan tile. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+
+@media (min-width: 1360px) {
+  .kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  }
 }
 
 .kpi-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--card-padding);
+  box-shadow: var(--shadow-card);
 }
 
 .kpi-header {
@@ -770,15 +778,13 @@ export default {
 }
 
 .kpi-label {
-  font-size: 0.813rem;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
 
 .kpi-value {
-  font-size: 2rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: #0f172a;
   margin-bottom: 0.5rem;
@@ -792,6 +798,7 @@ export default {
 }
 
 .kpi-progress-bar {
+  margin-top: auto; /* pin bars to the card bottom so they align when a goal line wraps */
   width: 100%;
   height: 6px;
   background: #f1f5f9;
@@ -801,7 +808,7 @@ export default {
 
 .kpi-progress {
   height: 100%;
-  background: #3b82f6;
+  background: var(--color-accent);
   border-radius: 3px;
   transition: width 0.6s ease;
 }
@@ -812,9 +819,14 @@ export default {
 
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap);
+  margin-bottom: var(--grid-gap);
+}
+
+/* The grid gap already spaces cards; drop the global card margin so gaps don't double */
+.charts-grid > .card {
+  margin-bottom: 0;
 }
 
 .chart-card.full-width {
@@ -822,7 +834,7 @@ export default {
 }
 
 .chart-content {
-  padding: 1rem;
+  padding: 0;
 }
 
 .donut-chart {
@@ -860,10 +872,10 @@ export default {
 /* Order Health Dashboard Styles */
 .order-health-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* auto-fit: donut and metrics sit side by side only when the card is wide enough for both */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 1.5rem;
   align-items: center;
-  padding: 1rem;
   min-height: 240px;
 }
 
@@ -1114,11 +1126,11 @@ export default {
 
 /* Tasks Card Styles */
 .tasks-card {
-  margin-bottom: 2rem;
+  margin-bottom: var(--grid-gap);
 }
 
 .tasks-content {
-  padding: 1.5rem;
+  padding: 0;
 }
 
 .task-input-container {
@@ -1138,12 +1150,12 @@ export default {
 
 .task-input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--color-accent);
 }
 
 .task-add-btn {
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-accent);
   color: white;
   border: none;
   border-radius: 8px;
@@ -1203,7 +1215,7 @@ export default {
   width: 20px;
   height: 20px;
   cursor: pointer;
-  accent-color: #667eea;
+  accent-color: var(--color-accent);
 }
 
 .task-text {
@@ -1248,12 +1260,12 @@ export default {
 }
 
 .po-button.create {
-  background: #3b82f6;
+  background: var(--color-accent);
   color: white;
 }
 
 .po-button.create:hover {
-  background: #2563eb;
+  background: var(--color-accent-hover);
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
 }
@@ -1267,5 +1279,59 @@ export default {
   background: #475569;
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(100, 116, 139, 0.3);
+}
+
+/* Stack the two-up chart grid and order-health panel on narrow screens */
+@media (max-width: 1280px) {
+  /* Two-up charts are too cramped next to the icon rail; stack them */
+  .charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .donut-chart {
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .h-bar-label {
+    width: 88px;
+    min-width: 88px;
+  }
+
+  .line-chart {
+    gap: var(--space-3);
+  }
+}
+
+/* Nine columns must fit the card at 1024px: tighter padding, smaller badges, and
+   Item Name may wrap (it is the only free-text column). Below 1024 the
+   .table-container scrolls sideways instead. */
+.shortages-table th,
+.shortages-table td {
+  padding: var(--space-3) var(--space-1);
+}
+
+/* Long header labels wrap onto two lines instead of forcing the column wide */
+.shortages-table th {
+  white-space: normal;
+  letter-spacing: 0.02em;
+  vertical-align: bottom;
+}
+
+.shortages-table .col-item-name {
+  white-space: normal;
+  min-width: 100px;
+}
+
+.shortages-table .badge {
+  padding: 2px 8px;
+  font-size: var(--text-xs);
+}
+
+.shortages-table .po-button {
+  white-space: nowrap;
+  padding: 6px 10px;
 }
 </style>

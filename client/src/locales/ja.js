@@ -7,7 +7,12 @@ export default {
     finance: '財務',
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
-    subtitle: '在庫管理システム'
+    subtitle: '在庫管理システム',
+    reports: 'レポート',
+    toggleMenu: 'ナビゲーションを切り替え',
+    mainNavigation: 'メインナビゲーション',
+    groupOperations: 'オペレーション',
+    groupAnalytics: '分析'
   },
 
   // Dashboard
@@ -190,6 +195,7 @@ export default {
 
   // Filters
   filters: {
+    resetAll: 'すべてのフィルターをリセット',
     timePeriod: '期間',
     location: '場所',
     category: 'カテゴリ',
