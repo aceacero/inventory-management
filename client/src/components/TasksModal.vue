@@ -32,15 +32,7 @@
               <div class="form-row">
                 <div class="form-group">
                   <label for="task-priority">{{ t('tasks.priority') }}</label>
-                  <select
-                    id="task-priority"
-                    v-model="newTask.priority"
-                    class="task-select"
-                  >
-                    <option value="high">{{ t('priority.high') }}</option>
-                    <option value="medium">{{ t('priority.medium') }}</option>
-                    <option value="low">{{ t('priority.low') }}</option>
-                  </select>
+                  <BaseSelect id="task-priority" v-model="newTask.priority" :options="priorityOptions" />
                 </div>
 
                 <div class="form-group">
@@ -121,9 +113,11 @@
 <script>
 import { ref, computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import BaseSelect from './BaseSelect.vue'
 
 export default {
   name: 'TasksModal',
+  components: { BaseSelect },
   props: {
     isOpen: {
       type: Boolean,
@@ -137,6 +131,11 @@ export default {
   emits: ['close', 'add-task', 'delete-task', 'toggle-task'],
   setup(props, { emit }) {
     const { t, currentLocale } = useI18n()
+    const priorityOptions = computed(() => [
+      { value: 'high', label: t('priority.high') },
+      { value: 'medium', label: t('priority.medium') },
+      { value: 'low', label: t('priority.low') }
+    ])
     const newTask = ref({
       title: '',
       priority: 'medium',
@@ -231,6 +230,7 @@ export default {
 
     return {
       t,
+      priorityOptions,
       newTask,
       sortedTasks,
       close,
@@ -617,5 +617,18 @@ label {
 .modal-enter-from .modal-container,
 .modal-leave-to .modal-container {
   transform: scale(0.9);
+}
+
+/* Match the priority dropdown trigger to the neighbouring text inputs */
+.form-group :deep(.base-select) {
+  display: block;
+}
+
+.form-group :deep(.base-select-trigger) {
+  height: auto;
+  padding: 0.75rem;
+  border: 2px solid #e2e8f0;
+  font-size: 0.95rem;
+  font-weight: 400;
 }
 </style>
